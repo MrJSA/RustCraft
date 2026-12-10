@@ -2,20 +2,26 @@
 # Pinned to 1.99: sqlx 0.7 does not compile with Rust 1.100 (E0277 in sqlx-postgres). Lift with the sqlx 0.8 upgrade.
 FROM rust:1.99-bookworm AS builder
 
-WORKDIR /usr/src/backend
+# Build context is the repository root (see .dockerignore): the workspace Cargo.lock fixes every dependency version,
+# and --locked fails the build instead of resolving newer versions.
+WORKDIR /usr/src/rustcraft
 
-# Pre-fetch and cache dependencies
-COPY Cargo.toml ./
-RUN mkdir src && echo "fn main() {}" > src/main.rs
-RUN cargo build --release || true
-RUN rm -rf src
+# Pre-fetch and cache dependencies (the workspace needs both members; the updater is only a placeholder here)
+COPY Cargo.toml Cargo.lock ./
+COPY backend/Cargo.toml backend/
+COPY updater/Cargo.toml updater/
+RUN mkdir backend/src updater/src \
+    && echo "fn main() {}" > backend/src/main.rs \
+    && echo "fn main() {}" > updater/src/main.rs
+RUN cargo build --release --locked -p backend || true
+RUN rm -rf backend/src
 
 # Copy real source code and migrations
-COPY src ./src
-COPY migrations ./migrations
-COPY assets ./assets
-RUN touch src/main.rs
-RUN cargo build --release
+COPY backend/src backend/src
+COPY backend/migrations backend/migrations
+COPY backend/assets backend/assets
+RUN touch backend/src/main.rs
+RUN cargo build --release --locked -p backend
 
 # Runtime stage
 FROM debian:bookworm-slim
@@ -35,9 +41,9 @@ RUN install -d /usr/share/postgresql-common/pgdg \
 
 WORKDIR /app
 
-COPY --from=builder /usr/src/backend/target/release/backend /app/backend
-COPY --from=builder /usr/src/backend/migrations /app/migrations
-COPY entrypoint.sh /app/entrypoint.sh
+COPY --from=builder /usr/src/rustcraft/target/release/backend /app/backend
+COPY --from=builder /usr/src/rustcraft/backend/migrations /app/migrations
+COPY backend/entrypoint.sh /app/entrypoint.sh
 
 # Unprivileged account the backend runs as (entrypoint.sh drops root after fixing the uploads volume)
 RUN groupadd --system --gid 10001 shop \

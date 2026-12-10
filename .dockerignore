@@ -1,7 +1,12 @@
-target
-node_modules
-.svelte-kit
-build
-.git
-.idea
-.private
+# Build context of the backend and the updater is the repository root, so both build with the workspace Cargo.lock.
+# Only what they need gets in: nothing else in the checkout (.env, backups, key files) is ever sent to the builder.
+*
+!Cargo.toml
+!Cargo.lock
+!backend/Cargo.toml
+!backend/src
+!backend/migrations
+!backend/assets
+!backend/entrypoint.sh
+!updater/Cargo.toml
+!updater/src

@@ -37,8 +37,8 @@ services:
 
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
     restart: unless-stopped
     <<: *hardening
     environment:
@@ -134,8 +134,8 @@ services:
   # It needs the Docker socket to rebuild the other services; it has no published port and only the backend can reach it.
   updater:
     build:
-      context: ./updater
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: updater/Dockerfile
     restart: unless-stopped
     <<: *hardening
     environment:
@@ -151,8 +151,8 @@ services:
   # Runs before the backend on every start and changes nothing when the address is already correct.
   repo-move:
     build:
-      context: ./updater
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: updater/Dockerfile
     restart: "no"
     volumes:
       - ./:/repo
