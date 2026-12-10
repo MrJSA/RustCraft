@@ -115,7 +115,7 @@ Please read the [rules for issues](https://github.com/MrJSA/RustCraft/wiki/Repor
 
 | Branch | Tags | Installations on |
 | :--- | :--- | :--- |
-| `master` | `v1.8.1` | **Stable** channel (default, for live shops) |
+| `master` | `v1.8.2` | **Stable** channel (default, for live shops) |
 | `beta` | `v1.9.0-beta.1` | **Beta** channel (testing, *Settings → System & Updates → Update channel*) |
 
 Development and pull requests go to `beta`. See [Release Channels](https://github.com/MrJSA/RustCraft/wiki/Release-Channels) for details,
