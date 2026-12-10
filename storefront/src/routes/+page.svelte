@@ -241,9 +241,11 @@
 
             <!-- Content -->
             <div class="absolute inset-0 flex flex-col justify-center px-8 sm:px-16 max-w-2xl z-20">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-600/20 text-orange-400 border border-orange-500/30 text-xs font-bold uppercase tracking-wider mb-4 w-fit">
-                <Sparkles size={13} /> Featured Hardware
-              </span>
+              {#if item.badge}
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-600/20 text-orange-400 border border-orange-500/30 text-xs font-bold uppercase tracking-wider mb-4 w-fit">
+                  <Sparkles size={13} /> {item.badge}
+                </span>
+              {/if}
               <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight drop-shadow-md">
                 {item.title}
               </h1>

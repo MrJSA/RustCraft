@@ -454,6 +454,10 @@
                   <label class="block text-slate-400 mb-1">Slide Subtitle</label>
                   <input type="text" bind:value={slide.subtitle} class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-white" />
                 </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-slate-400 mb-1">Badge above the headline (optional)</label>
+                  <input type="text" bind:value={slide.badge} placeholder="e.g. New, Sale, Bestseller (leave empty for no badge)" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-white" />
+                </div>
                 <div class="sm:col-span-2 flex items-center gap-2">
                   <input type="text" bind:value={slide.image_url} placeholder="Image URL" class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-white font-mono text-[11px]" />
                   <button
