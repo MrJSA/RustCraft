@@ -24,7 +24,7 @@ use axum::{
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use sqlx::{PgPool, Row};
+use sqlx::{AssertSqlSafe, PgPool, Row};
 use uuid::Uuid;
 
 pub fn admin_router(pool: PgPool) -> Router<PgPool> {
@@ -2263,6 +2263,7 @@ async fn admin_get_product_parts(
     Ok(Json(parts))
 }
 
+// Column lists below are inserted into SQL with AssertSqlSafe(format!(…)): they are constants, never user input.
 const BOM_PART_COLUMNS: &str = "id, sku, name, storage_location, stock_quantity, low_stock_threshold, notes, created_at";
 const DEFAULT_STORAGE_LOCATION: &str = "Warehouse Main, Bin 01";
 
@@ -2293,7 +2294,7 @@ async fn resolve_shared_part(
     let sku = clean(sku).map(|s| s.to_uppercase());
 
     if let Some(ref sku) = sku {
-        let found = sqlx::query_as::<_, BomPart>(&format!("SELECT {} FROM bom_parts WHERE UPPER(sku) = $1 LIMIT 1", BOM_PART_COLUMNS))
+        let found = sqlx::query_as::<_, BomPart>(AssertSqlSafe(format!("SELECT {} FROM bom_parts WHERE UPPER(sku) = $1 LIMIT 1", BOM_PART_COLUMNS)))
             .bind(sku)
             .fetch_optional(pool)
             .await
@@ -2302,7 +2303,7 @@ async fn resolve_shared_part(
             return Ok((bp, false));
         }
     } else if let Some(id) = part_id {
-        let found = sqlx::query_as::<_, BomPart>(&format!("SELECT {} FROM bom_parts WHERE id = $1", BOM_PART_COLUMNS))
+        let found = sqlx::query_as::<_, BomPart>(AssertSqlSafe(format!("SELECT {} FROM bom_parts WHERE id = $1", BOM_PART_COLUMNS)))
             .bind(id)
             .fetch_optional(pool)
             .await
@@ -2314,10 +2315,10 @@ async fn resolve_shared_part(
     let id = Uuid::new_v4();
     let sku = sku.unwrap_or_else(|| format!("PRT-{}", id.simple().to_string()[..8].to_uppercase()));
     let location = clean(storage_location).unwrap_or_else(|| DEFAULT_STORAGE_LOCATION.to_string());
-    let created = sqlx::query_as::<_, BomPart>(&format!(
+    let created = sqlx::query_as::<_, BomPart>(AssertSqlSafe(format!(
         "INSERT INTO bom_parts (id, sku, name, storage_location) VALUES ($1, $2, $3, $4) RETURNING {}",
         BOM_PART_COLUMNS
-    ))
+    )))
     .bind(id)
     .bind(&sku)
     .bind(&name)
@@ -2602,14 +2603,14 @@ async fn admin_create_bom_part(
         return Err((StatusCode::CONFLICT, format!("A part with SKU {} already exists", existing)));
     }
 
-    let part = sqlx::query_as::<_, BomPart>(&format!(
+    let part = sqlx::query_as::<_, BomPart>(AssertSqlSafe(format!(
         r#"
         INSERT INTO bom_parts (id, sku, name, storage_location, stock_quantity, low_stock_threshold, notes)
         VALUES ($1, $2, $3, $4, $5, $6, $7)
         RETURNING {}
         "#,
         BOM_PART_COLUMNS
-    ))
+    )))
     .bind(Uuid::new_v4())
     .bind(&sku)
     .bind(&name)
@@ -2630,7 +2631,7 @@ async fn admin_update_bom_part(
     Path(part_id): Path<Uuid>,
     Json(payload): Json<UpdateBomPartRequest>,
 ) -> Result<impl IntoResponse, (StatusCode, String)> {
-    let current = sqlx::query_as::<_, BomPart>(&format!("SELECT {} FROM bom_parts WHERE id = $1", BOM_PART_COLUMNS))
+    let current = sqlx::query_as::<_, BomPart>(AssertSqlSafe(format!("SELECT {} FROM bom_parts WHERE id = $1", BOM_PART_COLUMNS)))
         .bind(part_id)
         .fetch_optional(&pool)
         .await
@@ -2648,7 +2649,7 @@ async fn admin_update_bom_part(
         None => current.notes,
     };
 
-    let updated = sqlx::query_as::<_, BomPart>(&format!(
+    let updated = sqlx::query_as::<_, BomPart>(AssertSqlSafe(format!(
         r#"
         UPDATE bom_parts
         SET sku = $1, name = $2, storage_location = $3, stock_quantity = $4, low_stock_threshold = $5, notes = $6
@@ -2656,7 +2657,7 @@ async fn admin_update_bom_part(
         RETURNING {}
         "#,
         BOM_PART_COLUMNS
-    ))
+    )))
     .bind(&sku)
     .bind(&name)
     .bind(&storage_location)
@@ -3552,7 +3553,7 @@ async fn admin_export_store_data(
     let shipping_rates = sqlx::query_as::<_, ShippingRate>("SELECT id, zone_id, name, package_type, min_weight_g, max_weight_g, price_cents, estimated_delivery_days, max_length_mm, max_width_mm, max_height_mm FROM shipping_rates ORDER BY price_cents ASC")
         .fetch_all(&pool).await.map_err(db_err)?;
 
-    let bom_parts = sqlx::query_as::<_, BomPart>(&format!("SELECT {} FROM bom_parts ORDER BY sku ASC", BOM_PART_COLUMNS))
+    let bom_parts = sqlx::query_as::<_, BomPart>(AssertSqlSafe(format!("SELECT {} FROM bom_parts ORDER BY sku ASC", BOM_PART_COLUMNS)))
         .fetch_all(&pool).await.map_err(db_err)?;
     // Secret and webhook keys are never exported
     let payment_providers: Vec<serde_json::Value> = sqlx::query(
@@ -4272,6 +4273,7 @@ fn admin_user_dto(r: &sqlx::postgres::PgRow) -> AdminUserDto {
     }
 }
 
+// Inserted into SQL with AssertSqlSafe(format!(…)): a constant, never user input.
 const ADMIN_USER_COLUMNS: &str = "id, username, email, role, is_default, permissions, created_at, updated_at";
 
 const ADMIN_ROLES: &[&str] = &["superadmin", "admin", "editor"];
@@ -4312,7 +4314,7 @@ async fn superadmin_count(pool: &PgPool) -> i64 {
 }
 
 async fn admin_list_users(State(pool): State<PgPool>) -> Result<impl IntoResponse, (StatusCode, String)> {
-    let rows = sqlx::query(&format!("SELECT {} FROM admin_users ORDER BY created_at ASC", ADMIN_USER_COLUMNS))
+    let rows = sqlx::query(AssertSqlSafe(format!("SELECT {} FROM admin_users ORDER BY created_at ASC", ADMIN_USER_COLUMNS)))
         .fetch_all(&pool)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
@@ -4338,10 +4340,10 @@ async fn admin_create_user(
 
     let password_hash = crate::services::ratelimit::hash_password(&payload.password, 12).await?;
 
-    let row = sqlx::query(&format!(
+    let row = sqlx::query(AssertSqlSafe(format!(
         "INSERT INTO admin_users (username, password_hash, email, role, permissions, is_default) VALUES ($1, $2, $3, $4, $5, FALSE) RETURNING {}",
         ADMIN_USER_COLUMNS
-    ))
+    )))
     .bind(username)
     .bind(password_hash)
     .bind(email)
@@ -4409,7 +4411,7 @@ async fn admin_update_user(
         None => None,
     };
 
-    let row = sqlx::query(&format!(
+    let row = sqlx::query(AssertSqlSafe(format!(
         r#"
         UPDATE admin_users
         SET username = $1, email = $2, role = $3, permissions = $4,
@@ -4420,7 +4422,7 @@ async fn admin_update_user(
         RETURNING {}
         "#,
         ADMIN_USER_COLUMNS
-    ))
+    )))
     .bind(username)
     .bind(email)
     .bind(&role)

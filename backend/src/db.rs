@@ -118,7 +118,7 @@ pub async fn init_db(database_url: &str) -> Result<PgPool, sqlx::Error> {
                 tx.rollback().await?;
                 continue;
             }
-            if let Err(e) = sqlx::raw_sql(sql).execute(&mut *tx).await {
+            if let Err(e) = sqlx::raw_sql(*sql).execute(&mut *tx).await {
                 tracing::error!("Migration {} failed and was rolled back, the database is unchanged: {}", version, e);
                 return Err(e);
             }

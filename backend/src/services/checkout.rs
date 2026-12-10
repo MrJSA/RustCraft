@@ -2,7 +2,7 @@ use crate::models::{CheckoutQuote, CheckoutRequest, CheckoutResponse, DigitalDow
 use anyhow::{anyhow, Result};
 use chrono::{DateTime, Utc};
 use serde_json::json;
-use sqlx::{PgConnection, PgPool, Row};
+use sqlx::{AssertSqlSafe, PgConnection, PgPool, Row};
 use uuid::Uuid;
 
 pub struct CheckoutService;
@@ -169,6 +169,7 @@ impl CheckoutService {
         .unwrap_or((19.0, "kleingewerbe".to_string(), false));
         let now = Utc::now();
 
+        // Only fixed SQL fragments are formatted into variant_sql and coupon_sql; all user input is bound
         let lock_clause = if lock_rows { "FOR UPDATE OF pv" } else { "" };
         let variant_sql = format!(
             r#"
@@ -200,7 +201,7 @@ impl CheckoutService {
                 return Err(anyhow!("Invalid quantity for item"));
             }
 
-            let row = sqlx::query(&variant_sql)
+            let row = sqlx::query(AssertSqlSafe(variant_sql.as_str()))
                 .bind(item.variant_id)
                 .fetch_optional(&mut *conn)
                 .await?
@@ -345,7 +346,7 @@ impl CheckoutService {
                 "SELECT id, code, discount_type, value_cents, min_order_cents, max_uses, used_count, expires_at FROM coupons WHERE UPPER(code) = UPPER($1) AND is_active = true {}",
                 if lock_rows { "FOR UPDATE" } else { "" }
             );
-            let c = sqlx::query(&coupon_sql)
+            let c = sqlx::query(AssertSqlSafe(coupon_sql.as_str()))
                 .bind(code)
                 .fetch_optional(&mut *conn)
                 .await?

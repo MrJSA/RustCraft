@@ -1,6 +1,6 @@
 # Same Debian release as the runtime stage — a newer builder links against a glibc the runtime doesn't have.
-# Pinned to 1.99: sqlx 0.7 does not compile with Rust 1.100 (E0277 in sqlx-postgres). Lift with the sqlx 0.8 upgrade.
-FROM rust:1.99-bookworm AS builder
+# Exact Rust version on purpose: a new Rust release must not change or break the build unannounced. Raise it deliberately.
+FROM rust:1.100-bookworm AS builder
 
 # Build context is the repository root (see .dockerignore): the workspace Cargo.lock fixes every dependency version,
 # and --locked fails the build instead of resolving newer versions.

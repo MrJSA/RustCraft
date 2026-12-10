@@ -1,6 +1,7 @@
 # Build context is the repository root (see .dockerignore): the workspace Cargo.lock fixes every dependency version,
 # and --locked fails the build instead of resolving newer versions.
-FROM rust:1-alpine AS builder
+# Exact Rust version on purpose (same as the backend): raise it deliberately, not with every Rust release.
+FROM rust:1.100-alpine AS builder
 RUN apk add --no-cache musl-dev
 WORKDIR /usr/src/rustcraft
 # Pre-fetch and cache dependencies (the workspace needs both members; the backend is only a placeholder here)

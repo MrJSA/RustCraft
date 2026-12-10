@@ -17,7 +17,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use sqlx::{PgPool, Row};
+use sqlx::{AssertSqlSafe, PgPool, Row};
 use uuid::Uuid;
 
 type ApiResult<T> = Result<T, (StatusCode, String)>;
@@ -502,8 +502,9 @@ async fn admin_send_campaign(State(pool): State<PgPool>, Extension(admin): Exten
     tokio::spawn(async move {
         for (email, unsubscribe_token) in recipients {
             let ok = crate::services::email::send_newsletter_email(&s, &email, &subject, &body, &unsubscribe_token).await.is_ok();
+            // One of two fixed column names, so the formatted SQL is safe
             let column = if ok { "sent_count" } else { "failed_count" };
-            let _ = sqlx::query(&format!("UPDATE newsletter_campaigns SET {0} = {0} + 1 WHERE id = $1", column)).bind(id).execute(&pool).await;
+            let _ = sqlx::query(AssertSqlSafe(format!("UPDATE newsletter_campaigns SET {0} = {0} + 1 WHERE id = $1", column))).bind(id).execute(&pool).await;
             // Gentle pace so mail servers do not throttle the shop
             tokio::time::sleep(std::time::Duration::from_millis(400)).await;
         }
