@@ -4,6 +4,14 @@ A self-hosted webshop with a **Rust** backend (Axum, SQLx, PostgreSQL) and **Sve
 
 **See it in use:** [shop.mrjsa.com](https://shop.mrjsa.com) runs on RustCraft.
 
+![Storefront home page with a hero carousel and the product grid](docs/screenshots/home.webp)
+
+| Product page | Admin dashboard | Sales analytics |
+| :---: | :---: | :---: |
+| [![Product page with variants, stock and price](docs/screenshots/product.webp)](docs/screenshots/product.webp) | [![Admin dashboard with sales figures and recent orders](docs/screenshots/admin-dashboard.webp)](docs/screenshots/admin-dashboard.webp) | [![Admin purchase analysis with a daily sales chart](docs/screenshots/admin-analytics.webp)](docs/screenshots/admin-analytics.webp) |
+
+<sub>Screenshots of a local demo shop with made-up products and orders.</sub>
+
 > **Installing on a server?** Follow the **[Installation guide](https://github.com/MrJSA/RustCraft/wiki/Installation)** (Docker) or **[Installation with Podman](https://github.com/MrJSA/RustCraft/wiki/Installation-with-Podman)** in the [wiki](https://github.com/MrJSA/RustCraft/wiki): domains, automatic HTTPS, first login, [encrypted backups](https://github.com/MrJSA/RustCraft/wiki/Backup-Encryption) and updates.
 
 ## Architecture
