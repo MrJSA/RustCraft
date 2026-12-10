@@ -380,7 +380,7 @@
             {settings.store_name || 'RustCraft E-Commerce Store'}
           </h2>
           <div class="text-xs text-slate-400">
-            WooCommerce-Class Admin Management Back-Office
+            Admin dashboard
           </div>
         </div>
 
