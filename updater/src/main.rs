@@ -665,8 +665,13 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(dir.join(&names[0])).unwrap().permissions().mode() & 0o777;
-            assert_eq!(mode, 0o600);
+            // Check the backups store_backup wrote, not manual.sql (written above with default permissions)
+            for name in names.iter().filter(|n| n.starts_with("pre-update-")) {
+                let mode = std::fs::metadata(dir.join(name)).unwrap().permissions().mode() & 0o777;
+                assert_eq!(mode, 0o600, "{} is not private", name);
+            }
+            let dir_mode = std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777;
+            assert_eq!(dir_mode, 0o700);
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
