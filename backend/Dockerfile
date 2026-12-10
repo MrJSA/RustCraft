@@ -1,5 +1,6 @@
-# Same Debian release as the runtime stage — a newer builder links against a glibc the runtime doesn't have
-FROM rust:1-bookworm AS builder
+# Same Debian release as the runtime stage — a newer builder links against a glibc the runtime doesn't have.
+# Pinned to 1.99: sqlx 0.7 does not compile with Rust 1.100 (E0277 in sqlx-postgres). Lift with the sqlx 0.8 upgrade.
+FROM rust:1.99-bookworm AS builder
 
 WORKDIR /usr/src/backend
 
